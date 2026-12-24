@@ -306,9 +306,10 @@ pytest tests/ -v
 
 ### Building Documentation
 
+Install Sphinx with `python -m pip install sphinx`, then run:
+
 ```bash
-cd docs
-make html
+sphinx-build -b html docs docs/_build/html
 ```
 
 ## Contributing
