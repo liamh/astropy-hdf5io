@@ -58,9 +58,60 @@ Use the group helpers to store multiple objects in one file:
    save_to_group(42 * u.pc, "observations.hdf5", "target/distance")
    distance = load_from_group("observations.hdf5", "target/distance")
 
-The helpers also include ``list_groups``, ``print_tree``, ``save_recursive``,
-and ``load_recursive``. ``load_munch`` requires the optional ``munch``
-dependency, installable with ``python -m pip install 'astropy-hdf5io[munch]'``.
+Use ``list_groups`` or ``print_tree`` to inspect the file's hierarchy.
+
+Saving nested structures with key names
+---------------------------------------
+
+``save_recursive`` traverses nested dictionaries and Munches, using their
+keys as HDF5 group names rather than assigning serial numbers to the entries.
+It also traverses the attributes in ``__dict__`` of objects that do not have
+a ``to_hdf5`` method. Serializable leaf values are saved in the corresponding
+groups. For example:
+
+.. code-block:: python
+
+   import astropy.units as u
+   from astropy_hdf5io import load_recursive, save_recursive
+
+   data = {"target": {"distance": 42 * u.pc, "age": 5 * u.yr}}
+   saved = save_recursive(data, "target.hdf5")
+
+   # Groups include /target/distance and /target/age.
+   # `saved` maps the saved paths to their Python type names.
+   restored = load_recursive("target.hdf5")
+   distance = restored["target"]["distance"]
+
+``load_recursive`` returns nested dictionaries by default; pass
+``reconstruct_dicts=False`` for a flat dictionary keyed by paths such as
+``target/distance``. It does not restore the original Munch or object type.
+To obtain a Munch, install the optional dependency with
+``python -m pip install 'astropy-hdf5io[munch]'`` and convert the result:
+
+.. code-block:: python
+
+   from munch import munchify
+
+   restored_munch = munchify(load_recursive("target.hdf5"))
+   distance = restored_munch.target.distance
+
+``load_munch`` instead wraps ``fsc.hdf5_io.load``; use ``munchify`` with
+``load_recursive`` for files written by ``save_recursive``.
+
+There are important limits to this naming scheme:
+
+* Keys are converted to strings. Spaces and slashes become underscores, and
+  names starting with a digit receive an ``n`` prefix. The original keys are
+  not restored when loading.
+* Different keys can produce the same name (for example, ``"a b"`` and
+  ``"a_b"``). A later value can overwrite an earlier one, so choose distinct
+  names after sanitization.
+* String keys beginning with ``_`` and callable values without a ``to_hdf5``
+  method are skipped. Types supplied in ``skip_types`` are also skipped.
+  Unsupported values produce a warning and are not reliably preserved.
+* Empty mappings and original container or object types are not preserved.
+  ``save_recursive`` defaults to append mode and replaces an existing group
+  at a saved leaf path; ``mode="w"`` overwrites the entire file.
 
 Further information
 -------------------
