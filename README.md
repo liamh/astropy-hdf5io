@@ -29,7 +29,7 @@ pip install astropy-hdf5io
 
 ### Requirements
 
-- Python ≥ 3.9
+- Python ≥ 3.10
 - astropy ≥ 5.0
 - fsc.hdf5-io ≥ 1.0
 - h5py ≥ 3.0
