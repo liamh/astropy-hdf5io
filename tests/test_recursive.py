@@ -2,6 +2,9 @@
 import pytest
 import tempfile
 import os
+from types import SimpleNamespace
+
+import h5py
 import numpy as np
 import astropy.units as u
 from astropy.time import Time
@@ -19,6 +22,30 @@ requires_munch = pytest.mark.skipif(not HAS_MUNCH, reason="munch not installed")
 
 class TestRecursiveSave:
     """Tests for save_recursive."""
+
+    @pytest.mark.parametrize("container", [
+        lambda value: {"1 observation": value},
+        lambda value: SimpleNamespace(**{"1 observation": value}),
+        pytest.param(lambda value: Munch({"1 observation": value}), marks=requires_munch),
+    ])
+    def test_preserves_spaces_and_leading_digits(self, tmp_path, container):
+        filename = tmp_path / "named.hdf5"
+        data = container({"distance in pc": 42 * u.pc, "distance_in_pc": 43 * u.pc})
+
+        saved = save_recursive(data, filename)
+        assert set(saved) == {"1 observation/distance in pc", "1 observation/distance_in_pc"}
+        with h5py.File(filename) as f:
+            assert "1 observation/distance in pc" in f
+            assert "1 observation/distance_in_pc" in f
+
+        loaded = load_recursive(filename)
+        assert loaded["1 observation"]["distance in pc"] == 42 * u.pc
+        assert loaded["1 observation"]["distance_in_pc"] == 43 * u.pc
+
+    def test_slashes_remain_replaced(self, tmp_path):
+        filename = tmp_path / "slash.hdf5"
+        save_recursive({"a/b": 42 * u.pc}, filename)
+        assert load_recursive(filename)["a_b"] == 42 * u.pc
 
     def test_simple_nested_structure(self):
         """Test saving a simple nested dict."""

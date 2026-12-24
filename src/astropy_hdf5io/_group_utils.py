@@ -336,7 +336,7 @@ def save_recursive(obj, filename, base_path='/', mode='a', skip_types=None):
     - Objects are only saved if they have HDF5 serialization support
     - Dict-like objects (dict, Munch, etc.) are traversed but not saved
     - Non-serializable objects are skipped with a warning
-    - Group names are sanitized to be HDF5-compatible
+    - Keys are converted to strings and slashes are replaced with underscores
     """
     from collections.abc import Mapping
 
@@ -359,11 +359,8 @@ def save_recursive(obj, filename, base_path='/', mode='a', skip_types=None):
             return []
 
     def _sanitize_name(name):
-        """Sanitize name to be HDF5-compatible."""
-        sanitized = str(name).replace(' ', '_').replace('/', '_')
-        if sanitized and sanitized[0].isdigit():
-            sanitized = 'n' + sanitized
-        return sanitized
+        """Replace path separators in group names."""
+        return str(name).replace('/', '_')
 
     def _traverse_and_save(obj, parent_group, current_path, base_len):
         """Recursively traverse object and save to HDF5."""

@@ -100,18 +100,24 @@ To obtain a Munch, install the optional dependency with
 
 There are important limits to this naming scheme:
 
-* Keys are converted to strings. Spaces and slashes become underscores, and
-  names starting with a digit receive an ``n`` prefix. The original keys are
-  not restored when loading.
-* Different keys can produce the same name (for example, ``"a b"`` and
+* Keys are converted to strings and slashes become underscores. Spaces and
+  leading digits are preserved. Non-string keys and keys containing slashes
+  are not restored to their original form when loading.
+* Different keys can produce the same name (for example, ``"a/b"`` and
   ``"a_b"``). A later value can overwrite an earlier one, so choose distinct
   names after sanitization.
 * String keys beginning with ``_`` and callable values without a ``to_hdf5``
   method are skipped. Types supplied in ``skip_types`` are also skipped.
   Unsupported values produce a warning and are not reliably preserved.
+* Empty names and the special HDF5 name ``"."`` cannot represent distinct
+  child groups; names containing a null character are invalid in HDF5.
 * Empty mappings and original container or object types are not preserved.
   ``save_recursive`` defaults to append mode and replaces an existing group
   at a saved leaf path; ``mode="w"`` overwrites the entire file.
+* Files written by earlier versions may have spaces replaced with underscores
+  and leading digits prefixed with ``n``. They remain readable with those old
+  names; saving the same data again uses the new names and may leave the old
+  groups in place.
 
 Further information
 -------------------
